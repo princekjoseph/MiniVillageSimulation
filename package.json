@@ -1,0 +1,17 @@
+{
+  "name": "minikerala-upgraded-3d",
+  "version": "1.0.0",
+  "description": "A stylized miniature 3D open-world Kerala village browser game built with Vite and Three.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.168.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
