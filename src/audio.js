@@ -1,4 +1,4 @@
-// High-volume, rich Web Audio API synthesizer for every MiniKerala vehicle (zero external files)
+// High-volume, rich Web Audio API synthesizer for every project vehicle (zero external files)
 
 export function createAudioController() {
   let ctx = null;

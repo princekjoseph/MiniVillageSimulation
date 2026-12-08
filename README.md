@@ -1,13 +1,13 @@
-# MiniKerala Upgraded — High-Detail 3D Open-World Browser Game
+# MiniVillage Simulation — 3D Open-World Browser Game
 
-A stylized, golden-hour miniature 3D Kerala village open-world sandbox built with **Vite** and **Three.js** using modular ES6 files, procedural PBR canvas textures, custom GLSL shaders, `THREE.InstancedMesh` batching, and Web Audio API sound synthesis (zero external assets).
+A stylized miniature 3D Kerala village open-world sandbox with morning, golden-evening, and night lighting. Built with **Vite** and **Three.js**, it uses modular ES6 files, procedural PBR canvas textures, custom GLSL shaders, `THREE.InstancedMesh` batching, and Web Audio API sound synthesis.
 
 Walk around the village as a Kerala man in a traditional *mundu* and shirt, discover **5 iconic parked Kerala vehicles** across the village, and hop in to ride or drive any of them!
 
 ## Folder Structure
 
 ```text
-minikerala/
+minivillage-simulation/
 ├── index.html
 ├── package.json
 ├── README.md
@@ -36,5 +36,5 @@ npm run dev
 - **Run (On Foot) / Handbrake Drift (Driving)**: `Spacebar` or `Shift`
 - **Vehicle Horn**: `H` (or 📯 button)
 - **Camera Mode**: `C` (Follow Cam / Bird's-Eye Diorama View) + **Mouse Drag** to orbit, **Scroll** to zoom
-- **Time of Day**: `T` (Golden Evening / Starry Night)
+- **Time of Day**: `T` (Golden Evening → Starry Night → Morning)
 - **Mute Audio**: `M`

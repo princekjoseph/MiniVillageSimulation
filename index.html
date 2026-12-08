@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MiniKerala Upgraded — High-Detail 3D Village</title>
+  <title>MiniVillage Simulation — 3D Open-World Village</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
@@ -17,7 +17,7 @@
         <div class="brand-badge">
           <span class="brand-dot"></span>
           <div>
-            <h1>MiniKerala Upgraded</h1>
+            <h1>MiniVillage Simulation</h1>
             <p id="location-label">On Foot • Kuttan's Chayakada</p>
           </div>
         </div>
@@ -34,7 +34,7 @@
       <!-- Top Right: Action Toggles & Minimap -->
       <div class="hud-top-right">
         <div class="action-bar">
-          <button id="btn-time" class="hud-btn" title="Toggle Golden Evening / Starry Night (T)">
+          <button id="btn-time" class="hud-btn" title="Cycle time of day (T)">
             <span class="btn-icon" id="icon-time">☀</span>
             <span id="label-time">Golden Evening</span>
           </button>
@@ -45,11 +45,6 @@
           <button id="btn-horn" class="hud-btn icon-only" title="Vehicle Horn (H)">
             <span>📯</span>
           </button>
-          <button id="btn-load-glb" class="hud-btn" title="Load Custom .GLB 3D Character">
-            <span class="btn-icon">👤</span>
-            <span>Load .GLB</span>
-          </button>
-          <input id="glb-file-input" type="file" accept=".glb,.gltf" style="display:none" />
           <button id="btn-lights" class="hud-btn icon-only" title="Toggle Vehicle Headlights (L)">
             <span id="icon-lights">💡</span>
           </button>

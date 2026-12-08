@@ -31,8 +31,6 @@ export function createUIController({ world, input, callbacks }) {
 
   const btnHorn = document.getElementById('btn-horn');
   const btnLights = document.getElementById('btn-lights');
-  const btnLoadGlb = document.getElementById('btn-load-glb');
-  const glbFileInput = document.getElementById('glb-file-input');
   const btnAudio = document.getElementById('btn-audio');
   const iconAudio = document.getElementById('icon-audio');
 
@@ -192,8 +190,8 @@ export function createUIController({ world, input, callbacks }) {
   renderStaticMinimap();
 
   btnTime.addEventListener('click', () => {
-    const isNight = callbacks.onToggleTime();
-    updateTimeButton(isNight);
+    const timeOfDay = callbacks.onToggleTime();
+    updateTimeButton(timeOfDay);
   });
 
   btnCamera.addEventListener('click', () => {
@@ -209,22 +207,6 @@ export function createUIController({ world, input, callbacks }) {
     btnLights.addEventListener('click', () => {
       const on = callbacks.onToggleLights();
       updateLightsButton(on);
-    });
-  }
-
-  if (btnLoadGlb && glbFileInput) {
-    btnLoadGlb.addEventListener('click', () => glbFileInput.click());
-    glbFileInput.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (callbacks.onLoadGLB && reader.result) {
-          callbacks.onLoadGLB(reader.result);
-          btnLoadGlb.classList.add('active');
-        }
-      };
-      reader.readAsArrayBuffer(file);
     });
   }
 
@@ -313,9 +295,10 @@ export function createUIController({ world, input, callbacks }) {
     mobileDriftBtn.addEventListener('pointercancel', up);
   }
 
-  function updateTimeButton(isNight) {
-    iconTime.textContent = isNight ? '☾' : '☀';
-    labelTime.textContent = isNight ? 'Starry Night' : 'Golden Evening';
+  function updateTimeButton(timeOfDay) {
+    const isNight = timeOfDay === 'night';
+    iconTime.textContent = isNight ? '☾' : timeOfDay === 'morning' ? '🌅' : '☀';
+    labelTime.textContent = isNight ? 'Starry Night' : timeOfDay === 'morning' ? 'Morning' : 'Golden Evening';
     btnTime.classList.toggle('active', isNight);
   }
 
@@ -345,7 +328,7 @@ export function createUIController({ world, input, callbacks }) {
     if (Math.abs(z) < 9 && Math.abs(x - BRIDGES[0].cx) < BRIDGES[0].halfSpan + 3) {
       return 'Arched Backwater Bridge';
     }
-    return 'MiniKerala Upgraded';
+    return 'MiniVillage Simulation';
   }
 
   let perfTimer = 0;

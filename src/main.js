@@ -26,11 +26,12 @@ if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
   renderer.outputEncoding = THREE.sRGBEncoding;
 }
 
-// 2. Scene, Fog & Golden-Hour Lighting
+// 2. Scene, Fog & Time-of-Day Lighting
 const scene = new THREE.Scene();
-const dayFogColor = new THREE.Color(0xf2be8e);
+const eveningFogColor = new THREE.Color(0xf2be8e);
 const nightFogColor = new THREE.Color(0x0c1528);
-const activeFogColor = dayFogColor.clone();
+const morningFogColor = new THREE.Color(0xb8d9eb);
+const activeFogColor = eveningFogColor.clone();
 scene.background = activeFogColor;
 scene.fog = new THREE.FogExp2(activeFogColor.getHex(), 0.0019);
 
@@ -90,9 +91,11 @@ const audio = createAudioController();
 const input = { up: false, down: false, left: false, right: false, drift: false, joyX: 0, joyY: 0 };
 let activeVehicle = null;
 let nearbyVehicle = null;
-let isNight = false;
+let timeOfDay = 'evening';
 let headlightsOn = false;
+let eveningFactor = 1;
 let nightFactor = 0;
+let morningFactor = 0;
 let isBirdsEye = false;
 
 // Orbit drag & zoom offsets
@@ -175,10 +178,7 @@ const ui = createUIController({
     onFirstInteraction: () => audio.unlock(),
     onToggleTime: () => {
       audio.unlock();
-      isNight = !isNight;
-      headlightsOn = isNight;
-      ui.updateLightsButton(headlightsOn);
-      return isNight;
+      return cycleTimeOfDay();
     },
     onToggleLights: () => {
       audio.unlock();
@@ -196,9 +196,17 @@ const ui = createUIController({
       return audio.toggleMute();
     },
     onToggleVehicle: () => toggleVehicleRide(),
-    onLoadGLB: (buf) => character.loadGLBFromArrayBuffer(buf),
   },
 });
+
+function cycleTimeOfDay() {
+  if (timeOfDay === 'evening') timeOfDay = 'night';
+  else if (timeOfDay === 'night') timeOfDay = 'morning';
+  else timeOfDay = 'evening';
+  headlightsOn = timeOfDay === 'night';
+  ui.updateLightsButton(headlightsOn);
+  return timeOfDay;
+}
 
 // Keyboard Listeners
 function setKey(code, pressed) {
@@ -220,10 +228,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' || e.code === 'KeyF') toggleVehicleRide();
   if (e.code === 'KeyH') audio.playHorn(activeVehicle ? activeVehicle.kind : 'auto');
   if (e.code === 'KeyT') {
-    isNight = !isNight;
-    headlightsOn = isNight;
-    ui.updateTimeButton(isNight);
-    ui.updateLightsButton(headlightsOn);
+    ui.updateTimeButton(cycleTimeOfDay());
   }
   if (e.code === 'KeyL') {
     headlightsOn = !headlightsOn;
@@ -323,12 +328,23 @@ const currentLook = new THREE.Vector3(
 const sunOffset = new THREE.Vector3();
 const sunDir = new THREE.Vector3();
 
-const daySunColor = new THREE.Color(0xffb86b);
+const eveningSunColor = new THREE.Color(0xffb86b);
 const nightSunColor = new THREE.Color(0x6d8fd6);
-const dayHemiSky = new THREE.Color(0xffe1b8);
+const eveningHemiSky = new THREE.Color(0xffe1b8);
 const nightHemiSky = new THREE.Color(0x1f325c);
-const dayHemiGround = new THREE.Color(0xa85838);
+const eveningHemiGround = new THREE.Color(0xa85838);
 const nightHemiGround = new THREE.Color(0x131722);
+const morningSunColor = new THREE.Color(0xffd5a1);
+const morningHemiSky = new THREE.Color(0xc9e6f4);
+const morningHemiGround = new THREE.Color(0x829678);
+
+function blendTimeColor(target, evening, night, morning) {
+  target.setRGB(
+    evening.r * eveningFactor + night.r * nightFactor + morning.r * morningFactor,
+    evening.g * eveningFactor + night.g * nightFactor + morning.g * morningFactor,
+    evening.b * eveningFactor + night.b * nightFactor + morning.b * morningFactor
+  );
+}
 
 let lastTime = performance.now();
 let elapsed = 0;
@@ -340,21 +356,23 @@ function animate(now) {
   lastTime = now;
   elapsed += dt;
 
-  // 1. Smooth Golden Evening <-> Starry Night transition
-  const targetNight = isNight ? 1 : 0;
-  nightFactor += (targetNight - nightFactor) * Math.min(1, dt * 2.6);
+  // 1. Smooth transition between Golden Evening, Starry Night, and Morning
+  const timeBlend = Math.min(1, dt * 2.6);
+  eveningFactor += ((timeOfDay === 'evening' ? 1 : 0) - eveningFactor) * timeBlend;
+  nightFactor += ((timeOfDay === 'night' ? 1 : 0) - nightFactor) * timeBlend;
+  morningFactor += ((timeOfDay === 'morning' ? 1 : 0) - morningFactor) * timeBlend;
 
-  activeFogColor.copy(dayFogColor).lerp(nightFogColor, nightFactor);
+  blendTimeColor(activeFogColor, eveningFogColor, nightFogColor, morningFogColor);
   scene.background.copy(activeFogColor);
   scene.fog.color.copy(activeFogColor);
-  scene.fog.density = 0.0019 + nightFactor * 0.0008;
+  scene.fog.density = 0.0019 * eveningFactor + 0.0027 * nightFactor + 0.00165 * morningFactor;
 
-  sunLight.color.copy(daySunColor).lerp(nightSunColor, nightFactor);
-  sunLight.intensity = 2.35 - nightFactor * 1.72;
-  hemiLight.color.copy(dayHemiSky).lerp(nightHemiSky, nightFactor);
-  hemiLight.groundColor.copy(dayHemiGround).lerp(nightHemiGround, nightFactor);
-  hemiLight.intensity = 0.95 - nightFactor * 0.58;
-  bounceLight.intensity = 0.42 - nightFactor * 0.28;
+  blendTimeColor(sunLight.color, eveningSunColor, nightSunColor, morningSunColor);
+  sunLight.intensity = 2.35 * eveningFactor + 0.63 * nightFactor + 2.15 * morningFactor;
+  blendTimeColor(hemiLight.color, eveningHemiSky, nightHemiSky, morningHemiSky);
+  blendTimeColor(hemiLight.groundColor, eveningHemiGround, nightHemiGround, morningHemiGround);
+  hemiLight.intensity = 0.95 * eveningFactor + 0.37 * nightFactor + 1.05 * morningFactor;
+  bounceLight.intensity = 0.42 * eveningFactor + 0.14 * nightFactor + 0.5 * morningFactor;
 
   // 2. Update Character (if on foot) & All Parked/Driven Vehicles
   if (!activeVehicle) {
@@ -375,13 +393,17 @@ function animate(now) {
   const focusPos = activeVehicle ? activeVehicle.root.position : character.root.position;
 
   // Keep tight 1024x1024 shadow frustum centered on active player/vehicle
-  sunOffset.set(-64 + nightFactor * 24, 26 + nightFactor * 22, -32);
+  sunOffset.set(
+    -64 * eveningFactor - 40 * nightFactor + 64 * morningFactor,
+    26 * eveningFactor + 48 * nightFactor + 18 * morningFactor,
+    -32
+  );
   sunLight.position.copy(focusPos).add(sunOffset);
   sunLight.target.position.copy(focusPos);
   sunLight.target.updateMatrixWorld();
   sunDir.copy(sunOffset).normalize();
 
-  world.update(elapsed, dt, nightFactor, sunDir, activeFogColor);
+  world.update(elapsed, dt, eveningFactor, nightFactor, morningFactor, sunDir, activeFogColor);
   foliage.update(elapsed);
 
   // 3. Spring-Damped Behind-the-Back Third-Person / Bird's-Eye Camera

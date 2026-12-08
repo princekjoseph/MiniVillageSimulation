@@ -482,7 +482,9 @@ function createSkyDome() {
   const skyMat = new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
+      uEvening: { value: 1 },
       uNight: { value: 0 },
+      uMorning: { value: 0 },
       uSunDir: { value: new THREE.Vector3(-0.78, 0.24, -0.35).normalize() },
     },
     vertexShader: `
@@ -495,7 +497,9 @@ function createSkyDome() {
     `,
     fragmentShader: `
       uniform float uTime;
+      uniform float uEvening;
       uniform float uNight;
+      uniform float uMorning;
       uniform vec3 uSunDir;
       varying vec3 vDir;
 
@@ -534,31 +538,45 @@ function createSkyDome() {
         vec3 daySky = mix(dayHorizon, dayMid, smoothstep(0.0, 0.26, h));
         daySky = mix(daySky, dayZenith, smoothstep(0.22, 0.82, h));
 
+        vec3 morningZenith = vec3(0.28, 0.58, 0.84);
+        vec3 morningMid = vec3(0.68, 0.82, 0.91);
+        vec3 morningHorizon = vec3(0.98, 0.78, 0.61);
+        vec3 morningSky = mix(morningHorizon, morningMid, smoothstep(0.0, 0.26, h));
+        morningSky = mix(morningSky, morningZenith, smoothstep(0.22, 0.82, h));
+
         // Starry Night Kerala sky gradient
         vec3 nightZenith = vec3(0.02, 0.04, 0.11);
         vec3 nightHorizon = vec3(0.08, 0.13, 0.24);
         vec3 nightSky = mix(nightHorizon, nightZenith, smoothstep(0.0, 0.65, h));
 
-        vec3 sky = mix(daySky, nightSky, uNight);
+        vec3 sky = daySky * uEvening + nightSky * uNight + morningSky * uMorning;
 
         // Sun / Moon disc & Mie atmospheric halo
         vec3 sunDir = normalize(uSunDir);
         float sunAmt = max(dot(d, sunDir), 0.0);
-        vec3 sunHaloCol = mix(vec3(1.0, 0.64, 0.28), vec3(0.55, 0.72, 1.0), uNight);
-        vec3 sunDiscCol = mix(vec3(1.0, 0.94, 0.78), vec3(0.88, 0.94, 1.0), uNight);
-        sky += sunHaloCol * pow(sunAmt, 8.0) * mix(0.65, 0.25, uNight);
-        sky += sunDiscCol * smoothstep(0.9982, 0.9994, sunAmt) * mix(1.4, 0.95, uNight);
+        vec3 sunHaloCol = vec3(1.0, 0.64, 0.28) * uEvening
+          + vec3(0.55, 0.72, 1.0) * uNight
+          + vec3(1.0, 0.78, 0.52) * uMorning;
+        vec3 sunDiscCol = vec3(1.0, 0.94, 0.78) * uEvening
+          + vec3(0.88, 0.94, 1.0) * uNight
+          + vec3(1.0, 0.96, 0.82) * uMorning;
+        sky += sunHaloCol * pow(sunAmt, 8.0) * (0.65 * uEvening + 0.25 * uNight + 0.68 * uMorning);
+        sky += sunDiscCol * smoothstep(0.9982, 0.9994, sunAmt) * (1.4 * uEvening + 0.95 * uNight + 1.35 * uMorning);
 
         // Animated FBM clouds lit with golden sunset rim-light
         if (d.y > 0.03) {
           vec2 uv = d.xz / (d.y + 0.18) * 1.45 + vec2(uTime * 0.012, uTime * 0.005);
           float c = fbm(uv);
           float cloudMask = smoothstep(0.47, 0.74, c) * smoothstep(0.03, 0.22, d.y);
-          vec3 cloudLit = mix(vec3(1.0, 0.84, 0.64), vec3(0.18, 0.24, 0.36), uNight);
-          vec3 cloudShadow = mix(vec3(0.68, 0.52, 0.48), vec3(0.08, 0.11, 0.18), uNight);
+          vec3 cloudLit = vec3(1.0, 0.84, 0.64) * uEvening
+            + vec3(0.18, 0.24, 0.36) * uNight
+            + vec3(0.84, 0.9, 0.96) * uMorning;
+          vec3 cloudShadow = vec3(0.68, 0.52, 0.48) * uEvening
+            + vec3(0.08, 0.11, 0.18) * uNight
+            + vec3(0.52, 0.62, 0.7) * uMorning;
           float rim = pow(sunAmt, 3.0) * 0.65;
           vec3 cloudCol = mix(cloudShadow, cloudLit, clamp(0.45 + rim + c * 0.35, 0.0, 1.0));
-          sky = mix(sky, cloudCol, cloudMask * mix(0.72, 0.38, uNight));
+          sky = mix(sky, cloudCol, cloudMask * (0.72 * uEvening + 0.38 * uNight + 0.72 * uMorning));
         }
 
         gl_FragColor = vec4(sky, 1.0);
@@ -1269,7 +1287,7 @@ export function createWorld(scene) {
     scene.add(buildArchedBridge(b, mats, b.isMud ? textures.mudTex : textures.roadTex));
   }
 
-  // 5. Traditional Kerala Houses (exact same coordinates as MiniKerala)
+  // 5. Traditional Kerala Houses across the MiniVillage Simulation world
   const housesData = [
     { x: -55, z: -26, w: 9.2, d: 6.4, h: 3.4, rot: Math.PI * 0.5, lateriteBody: false },
     { x: -56, z: 22, w: 8.6, d: 6.0, h: 3.2, rot: Math.PI * 0.5, lateriteBody: true },
@@ -1466,30 +1484,44 @@ export function createWorld(scene) {
   scene.add(motes);
 
   // Scratch colors (zero per-frame allocations)
-  const daySunWater = new THREE.Color(0xffbd6b);
+  const eveningSunWater = new THREE.Color(0xffbd6b);
   const nightSunWater = new THREE.Color(0x9ab8ff);
-  const dayDeep = new THREE.Color(0x07344a);
+  const eveningDeep = new THREE.Color(0x07344a);
   const nightDeep = new THREE.Color(0x04111d);
-  const dayShallow = new THREE.Color(0x1f877d);
+  const eveningShallow = new THREE.Color(0x1f877d);
   const nightShallow = new THREE.Color(0x0d2d40);
-  const daySky = new THREE.Color(0xf7b886);
+  const eveningSky = new THREE.Color(0xf7b886);
   const nightSky = new THREE.Color(0x142444);
-  const dayMote = new THREE.Color(0xffe49c);
+  const morningSunWater = new THREE.Color(0xffd7a8);
+  const morningDeep = new THREE.Color(0x0a3b50);
+  const morningShallow = new THREE.Color(0x288e87);
+  const morningSky = new THREE.Color(0xb9dcec);
+  const eveningMote = new THREE.Color(0xffe49c);
   const nightFirefly = new THREE.Color(0xc8ff68);
+
+  function blendTimeColor(target, evening, night, morning, eveningFactor, nightFactor, morningFactor) {
+    target.setRGB(
+      evening.r * eveningFactor + night.r * nightFactor + morning.r * morningFactor,
+      evening.g * eveningFactor + night.g * nightFactor + morning.g * morningFactor,
+      evening.b * eveningFactor + night.b * nightFactor + morning.b * morningFactor
+    );
+  }
 
   let boatZ = -35;
 
-  function update(elapsed, dt, nightFactor, sunDir, fogColor) {
+  function update(elapsed, dt, eveningFactor, nightFactor, morningFactor, sunDir, fogColor) {
     skyMat.uniforms.uTime.value = elapsed;
+    skyMat.uniforms.uEvening.value = eveningFactor;
     skyMat.uniforms.uNight.value = nightFactor;
+    skyMat.uniforms.uMorning.value = morningFactor;
     skyMat.uniforms.uSunDir.value.copy(sunDir);
 
     waterMat.uniforms.uTime.value = elapsed;
     waterMat.uniforms.uSunDir.value.copy(sunDir);
-    waterMat.uniforms.uSunColor.value.copy(daySunWater).lerp(nightSunWater, nightFactor);
-    waterMat.uniforms.uDeepColor.value.copy(dayDeep).lerp(nightDeep, nightFactor);
-    waterMat.uniforms.uShallowColor.value.copy(dayShallow).lerp(nightShallow, nightFactor);
-    waterMat.uniforms.uSkyColor.value.copy(daySky).lerp(nightSky, nightFactor);
+    blendTimeColor(waterMat.uniforms.uSunColor.value, eveningSunWater, nightSunWater, morningSunWater, eveningFactor, nightFactor, morningFactor);
+    blendTimeColor(waterMat.uniforms.uDeepColor.value, eveningDeep, nightDeep, morningDeep, eveningFactor, nightFactor, morningFactor);
+    blendTimeColor(waterMat.uniforms.uShallowColor.value, eveningShallow, nightShallow, morningShallow, eveningFactor, nightFactor, morningFactor);
+    blendTimeColor(waterMat.uniforms.uSkyColor.value, eveningSky, nightSky, morningSky, eveningFactor, nightFactor, morningFactor);
     waterMat.uniforms.uFogColor.value.copy(fogColor);
 
     boatZ += dt * 2.4;
@@ -1511,7 +1543,7 @@ export function createWorld(scene) {
 
     // Gentle floating dust motes / blinking Kerala fireflies
     motes.position.y = Math.sin(elapsed * 0.9) * 0.35;
-    moteMat.color.copy(dayMote).lerp(nightFirefly, nightFactor);
+    moteMat.color.copy(eveningMote).lerp(nightFirefly, nightFactor);
     moteMat.opacity = 0.35 + nightFactor * (0.45 + Math.sin(elapsed * 4.2) * 0.2);
     moteMat.size = 0.36 + nightFactor * 0.26;
   }

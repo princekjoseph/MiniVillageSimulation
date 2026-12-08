@@ -536,14 +536,6 @@ export function createCharacter(scene, colliders) {
     });
   }
 
-  function loadGLBFromArrayBuffer(buffer) {
-    const loader = getLoader();
-    if (!loader) return;
-    loader.parse(buffer, '', applyLoadedGLTF, (err) => {
-      console.error('GLB parse failed:', err);
-    });
-  }
-
   // Automatically load the bundled rigged GLB character when served via Vite / HTTP
   if (typeof window !== 'undefined' && window.location && window.location.protocol.startsWith('http')) {
     loadGLBFromUrl('/models/hoodie-teen-rigged.glb');
@@ -701,7 +693,6 @@ export function createCharacter(scene, colliders) {
     state,
     update,
     loadGLBFromUrl,
-    loadGLBFromArrayBuffer,
     hasGLB,
     setSeatedMode,
   };
